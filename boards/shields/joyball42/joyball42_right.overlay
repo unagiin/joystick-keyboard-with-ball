@@ -96,10 +96,10 @@
         spi-max-frequency = <2000000>;
         irq-gpios = <&pro_micro 18 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
         cpi = <800>;
-        /* Module as mounted: ball right read as up, ball up as right. */
+        /* Module standing upright right of the ball (case v4). With swap-xy + invert-x + invert-y
+         * (the old flat mount) both axes came out reversed (user test 2026-12-04), so the two
+         * inverts are dropped. */
         swap-xy;
-        invert-x;
-        invert-y;
         evt-type = <INPUT_EV_REL>;
         x-input-code = <INPUT_REL_X>;
         y-input-code = <INPUT_REL_Y>;
