@@ -143,7 +143,12 @@ static bool show_key_down;
 static void type_fn(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(type_work, type_fn);
 
+/* Key events exist only where the keymap runs: on the central, or on a keyboard that isn't split.
+ * The left half (peripheral) links without them, so it never types. */
+#define RUNS_KEYMAP (!IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL))
+
 static void type_fn(struct k_work *work) {
+#if RUNS_KEYMAP
     if (show_pos >= show_len) {
         return;
     }
@@ -159,6 +164,7 @@ static void type_fn(struct k_work *work) {
         show_pos++;
         k_work_reschedule(&type_work, K_MSEC(15));
     }
+#endif
 }
 
 static void show_values(void) {
