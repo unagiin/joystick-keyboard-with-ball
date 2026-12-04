@@ -51,12 +51,15 @@
     tapping-term-ms = <200>;
 };
 
+/* ball_tune_speed and ball_tune_scroll scale by the values set with the Ball keys
+ * (&ball_cpi_up/dn, &ball_spd_up/dn, &ball_scr_up/dn, &ball_reset, &ball_show; see joyball42.dtsi).
+ * Scroll starts at 4/32, the old fixed 1/8. */
 &trackball_listener {
-    input-processors = <&zip_temp_layer MOUSE 600>;
+    input-processors = <&ball_tune_speed>, <&zip_temp_layer MOUSE 600>;
 
     scroller {
         layers = <SCROLL>;
-        input-processors = <&zip_xy_scaler 1 8>, <&zip_xy_to_scroll_mapper>;
+        input-processors = <&ball_tune_scroll>, <&zip_xy_to_scroll_mapper>;
     };
 };
 

@@ -43,4 +43,70 @@ RC(5,0) RC(5,1) RC(5,2) RC(5,3) RC(5,4)           RC(5,6) RC(5,7)
         compatible = "zmk,input-listener";
         status = "disabled";
     };
+
+    /* Trackball tuning (drivers/ball_tune). The listener in the keymap scales by these two. */
+    ball_tune_speed: ball_tune_speed {
+        compatible = "joyball42,input-processor-ball-tune";
+        #input-processor-cells = <0>;
+        channel = <0>;
+    };
+
+    ball_tune_scroll: ball_tune_scroll {
+        compatible = "joyball42,input-processor-ball-tune";
+        #input-processor-cells = <0>;
+        channel = <1>;
+    };
+
+    /* Keys to place in Studio or the keymap. Values are saved and survive a power cycle.
+     * Node names stay within 8 characters, as ZMK asks of behaviors on split keyboards. */
+    behaviors {
+        ball_cpi_up: bcpiup {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball CPI Up";
+            command = <0>;
+        };
+        ball_cpi_dn: bcpidn {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball CPI Down";
+            command = <1>;
+        };
+        ball_spd_up: bspdup {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Speed Up";
+            command = <2>;
+        };
+        ball_spd_dn: bspddn {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Speed Down";
+            command = <3>;
+        };
+        ball_scr_up: bscrup {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Scroll Up";
+            command = <4>;
+        };
+        ball_scr_dn: bscrdn {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Scroll Down";
+            command = <5>;
+        };
+        ball_reset: brst {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Reset";
+            command = <6>;
+        };
+        ball_show: bshow {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Show";
+            command = <7>;
+        };
+    };
 };

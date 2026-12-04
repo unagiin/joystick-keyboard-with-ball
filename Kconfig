@@ -17,3 +17,8 @@ config JOYBALL42_STICK_PROBE
     bool "Temporary stick pin-out probe"
     default y
     depends on SHIELD_STICK_PROBE
+
+config JOYBALL42_BALL_TUNE
+    bool "Trackball CPI, speed and scroll speed keys"
+    default y
+    depends on DT_HAS_JOYBALL42_BEHAVIOR_BALL_TUNE_ENABLED || DT_HAS_JOYBALL42_INPUT_PROCESSOR_BALL_TUNE_ENABLED

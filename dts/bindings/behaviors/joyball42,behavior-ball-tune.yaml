@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+
+description: |
+  Steps, resets or types the trackball settings (CPI, cursor speed, scroll speed).
+  command: 0 CPI up, 1 CPI down, 2 speed up, 3 speed down, 4 scroll up, 5 scroll down,
+  6 reset all three, 7 type the current values.
+
+compatible: "joyball42,behavior-ball-tune"
+
+include: zero_param.yaml
+
+properties:
+  command:
+    type: int
+    required: true
