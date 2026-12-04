@@ -15,9 +15,9 @@
 #define BT_CPI_STEP 200
 
 /* Cursor speed in percent of the sensor's counts. */
-#define BT_SPEED_MIN 25
-#define BT_SPEED_MAX 400
-#define BT_SPEED_STEP 25
+#define BT_SPEED_MIN 5
+#define BT_SPEED_MAX 200
+#define BT_SPEED_STEP 5
 #define BT_SPEED_DEFAULT 100
 
 /* Scroll speed in 32nds of the sensor's counts; 4/32 matches the old fixed 1/8. */

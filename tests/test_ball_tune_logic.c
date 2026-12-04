@@ -34,8 +34,10 @@ static void test_step(void) {
     EXPECT(bt_step(800, -1, BT_CPI_STEP, BT_CPI_MIN, BT_CPI_MAX), 600);
     EXPECT(bt_step(3200, 1, BT_CPI_STEP, BT_CPI_MIN, BT_CPI_MAX), 3200);
     EXPECT(bt_step(200, -1, BT_CPI_STEP, BT_CPI_MIN, BT_CPI_MAX), 200);
-    EXPECT(bt_step(25, -1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 25);
-    EXPECT(bt_step(400, 1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 400);
+    EXPECT(bt_step(100, 1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 105);
+    EXPECT(bt_step(100, -1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 95);
+    EXPECT(bt_step(5, -1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 5);
+    EXPECT(bt_step(200, 1, BT_SPEED_STEP, BT_SPEED_MIN, BT_SPEED_MAX), 200);
     EXPECT(bt_step(1, -1, 1, BT_SCROLL_MIN, BT_SCROLL_MAX), 1);
     EXPECT(bt_step(32, 1, 1, BT_SCROLL_MIN, BT_SCROLL_MAX), 32);
 }
@@ -72,9 +74,18 @@ static void test_scale(void) {
     EXPECT(sum, 2);
     EXPECT(rem, 25);
 
-    /* Largest case: a fast flick at 4.00 does not overflow. */
+    /* 0.05 of twenty 1-count reports is one count. */
+    sum = 0;
     rem = 0;
-    EXPECT(bt_scale(-32768, 400, 100, &rem), -131072);
+    for (int i = 0; i < 20; i++) {
+        sum += bt_scale(1, 5, 100, &rem);
+    }
+    EXPECT(sum, 1);
+    EXPECT(rem, 0);
+
+    /* Largest case: a fast flick at 2.00 does not overflow. */
+    rem = 0;
+    EXPECT(bt_scale(-32768, 200, 100, &rem), -65536);
 }
 
 static void test_sanitize(void) {
@@ -83,19 +94,19 @@ static void test_sanitize(void) {
     EXPECT(v.speed, 100);
     EXPECT(v.scroll, 4);
 
-    struct bt_values bad = {.version = BT_VALUES_VERSION, .scroll = 0, .cpi = 5000, .speed = 130};
+    struct bt_values bad = {.version = BT_VALUES_VERSION, .scroll = 0, .cpi = 5000, .speed = 133};
     bad = bt_sanitize(bad, 800);
     EXPECT(bad.cpi, 3200);
-    EXPECT(bad.speed, 125);
+    EXPECT(bad.speed, 130);
     EXPECT(bad.scroll, 1);
 
     struct bt_values odd = {.version = BT_VALUES_VERSION, .scroll = 200, .cpi = 0, .speed = 0};
     odd = bt_sanitize(odd, 800);
     EXPECT(odd.cpi, 200);
-    EXPECT(odd.speed, 25);
+    EXPECT(odd.speed, 5);
     EXPECT(odd.scroll, 32);
 
-    struct bt_values old = {.version = 99, .scroll = 9, .cpi = 1600, .speed = 300};
+    struct bt_values old = {.version = 99, .scroll = 9, .cpi = 1600, .speed = 150};
     old = bt_sanitize(old, 600);
     EXPECT(old.cpi, 600);
     EXPECT(old.speed, 100);
@@ -110,14 +121,14 @@ static void test_format(void) {
     EXPECT(n, 30);
 
     v.cpi = 3200;
-    v.speed = 25;
+    v.speed = 5;
     v.scroll = 32;
     bt_format(buf, sizeof(buf), v);
-    EXPECT(str_eq(buf, "cpi 3200 speed 0.25 scroll 32/32"), 1);
+    EXPECT(str_eq(buf, "cpi 3200 speed 0.05 scroll 32/32"), 1);
 
-    v.speed = 400;
+    v.speed = 200;
     bt_format(buf, sizeof(buf), v);
-    EXPECT(str_eq(buf, "cpi 3200 speed 4.00 scroll 32/32"), 1);
+    EXPECT(str_eq(buf, "cpi 3200 speed 2.00 scroll 32/32"), 1);
 
     /* Too small a buffer still ends in NUL and never overruns. */
     char tiny[8];
