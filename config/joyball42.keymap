@@ -28,6 +28,7 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/outputs.h>
 #include <dt-bindings/zmk/pointing.h>
+#include <dt-bindings/zmk/input_transform.h>
 
 #define BASE 0
 #define SHIFT 1
@@ -59,7 +60,9 @@
 
     scroller {
         layers = <SCROLL>;
-        input-processors = <&ball_tune_scroll>, <&zip_xy_to_scroll_mapper>;
+        /* The mapper turns ball-up (negative Y) into wheel-down; invert so ball up scrolls up. */
+        input-processors = <&ball_tune_scroll>, <&zip_xy_to_scroll_mapper>,
+                           <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
     };
 };
 
