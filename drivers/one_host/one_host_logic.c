@@ -16,7 +16,7 @@ struct oh_action oh_decide(struct oh_state s) {
     if (s.active_profile >= 0 && s.active_profile < 32) {
         uint32_t active_bit = (uint32_t)1 << s.active_profile;
         if (s.connected_mask & active_bit) {
-            a.disconnect_mask = s.connected_mask & ~active_bit;
+            a.disconnect_mask = s.connected_mask & ~active_bit & ~s.same_as_active_mask;
         }
     }
     return a;

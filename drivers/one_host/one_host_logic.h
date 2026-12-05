@@ -18,6 +18,13 @@ struct oh_state {
     bool usb_ready;          /* a computer is using the USB port */
     int active_profile;      /* selected Bluetooth profile */
     uint32_t connected_mask; /* bit n set: the host of profile n is connected */
+    /*
+     * Bit n set: profile n's connection is the selected profile's own connection. This happens
+     * when one host was bonded into two profiles (ZMK allows that with
+     * CONFIG_BT_SMP_ALLOW_UNAUTH_OVERWRITE); dropping "the other profile" would drop the
+     * selected host itself.
+     */
+    uint32_t same_as_active_mask;
 };
 
 struct oh_action {
@@ -28,6 +35,7 @@ struct oh_action {
 /*
  * USB output with a computer on the port: every Bluetooth host is dropped and advertising stops.
  * Otherwise advertising runs as ZMK wants, and once the selected profile's host is connected the
- * other hosts are dropped (ZMK stops advertising by itself then, so they stay away).
+ * other hosts are dropped (ZMK stops advertising by itself then, so they stay away). The
+ * selected host's own connection is never dropped that way.
  */
 struct oh_action oh_decide(struct oh_state s);

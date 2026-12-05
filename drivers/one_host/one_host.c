@@ -73,11 +73,27 @@ static void enforce(struct k_work *work) {
         .usb_ready = zmk_usb_is_hid_ready(),
         .active_profile = zmk_ble_active_profile_index(),
         .connected_mask = 0,
+        .same_as_active_mask = 0,
     };
+    /* NULL when the selected profile is open or its host is away. */
+    struct bt_conn *active_conn = zmk_ble_active_profile_conn();
     for (int i = 0; i < ZMK_BLE_PROFILE_COUNT && i < 32; i++) {
-        if (zmk_ble_profile_is_connected(i)) {
-            s.connected_mask |= (uint32_t)1 << i;
+        if (!zmk_ble_profile_is_connected(i)) {
+            continue;
         }
+        s.connected_mask |= (uint32_t)1 << i;
+        if (active_conn != NULL) {
+            struct bt_conn *conn = bt_conn_lookup_addr_le(BT_ID_DEFAULT, zmk_ble_profile_address(i));
+            if (conn == active_conn) {
+                s.same_as_active_mask |= (uint32_t)1 << i;
+            }
+            if (conn != NULL) {
+                bt_conn_unref(conn);
+            }
+        }
+    }
+    if (active_conn != NULL) {
+        bt_conn_unref(active_conn);
     }
 
     struct oh_action a = oh_decide(s);

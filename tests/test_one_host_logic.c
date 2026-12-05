@@ -18,12 +18,18 @@ static int failures;
         }                                                                                          \
     } while (0)
 
-static struct oh_action run(bool usb_pref, bool usb_ready, int active, uint32_t connected) {
+static struct oh_action run_same(bool usb_pref, bool usb_ready, int active, uint32_t connected,
+                                 uint32_t same) {
     struct oh_state s = {.usb_preferred = usb_pref,
                          .usb_ready = usb_ready,
                          .active_profile = active,
-                         .connected_mask = connected};
+                         .connected_mask = connected,
+                         .same_as_active_mask = same};
     return oh_decide(s);
+}
+
+static struct oh_action run(bool usb_pref, bool usb_ready, int active, uint32_t connected) {
+    return run_same(usb_pref, usb_ready, active, connected, 0);
 }
 
 /* The reported case: PC on USB, tablet (profile 1) still connected and selected. */
@@ -89,6 +95,25 @@ static void test_bad_profile_index(void) {
     EXPECT(a.disconnect_mask, 0);
 }
 
+/*
+ * The tablet bonded into profiles 1 and 2, profile 2 selected: both show as connected through the
+ * same link. Dropping "profile 1" would drop the tablet (seen 2026-12-05, reason 0x13).
+ */
+static void test_same_host_in_two_profiles(void) {
+    struct oh_action a = run_same(true, false, 2, 0x06, 0x06);
+    EXPECT(a.pause_advertising, 0);
+    EXPECT(a.disconnect_mask, 0);
+
+    /* Another host (profile 0) is still dropped. */
+    a = run_same(false, false, 2, 0x07, 0x06);
+    EXPECT(a.disconnect_mask, 0x01);
+
+    /* With a computer on USB everything still goes. */
+    a = run_same(true, true, 2, 0x06, 0x06);
+    EXPECT(a.pause_advertising, 1);
+    EXPECT(a.disconnect_mask, 0x06);
+}
+
 int run_tests(void) {
     failures = 0;
     test_usb_drops_everyone();
@@ -97,5 +122,6 @@ int run_tests(void) {
     test_ble_selected_host_connected();
     test_ble_selected_host_absent();
     test_bad_profile_index();
+    test_same_host_in_two_profiles();
     return failures;
 }
