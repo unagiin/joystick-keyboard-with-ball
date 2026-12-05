@@ -53,7 +53,8 @@
 };
 
 /* ball_tune_speed and ball_tune_scroll scale by the values set with the Ball keys
- * (&ball_cpi_up/dn, &ball_spd_up/dn, &ball_scr_up/dn, &ball_reset, &ball_show; see joyball42.dtsi).
+ * (&ball_cpi_up/dn, &ball_spd_up/dn, &ball_scr_up/dn, &ball_fn_up/dn, &ball_reset, &ball_show;
+ * see joyball42.dtsi).
  * Scroll starts at 4/32, the old fixed 1/8. */
 &trackball_listener {
     input-processors = <&ball_tune_speed>, <&zip_temp_layer MOUSE 600>;
@@ -63,6 +64,13 @@
         /* The mapper turns ball-up (negative Y) into wheel-down; invert so ball up scrolls up. */
         input-processors = <&ball_tune_scroll>, <&zip_xy_to_scroll_mapper>,
                            <&zip_scroll_transform INPUT_TRANSFORM_Y_INVERT>;
+    };
+
+    /* While Fn is held: slower cursor (Ball Fn Speed Up/Down, 0.30 by default). Listed after
+     * the scroller, so holding the scroll key inside Fn still scrolls. */
+    fn_slow {
+        layers = <FN>;
+        input-processors = <&ball_tune_speed>, <&ball_tune_fn>;
     };
 };
 

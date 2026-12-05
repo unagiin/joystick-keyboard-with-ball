@@ -20,6 +20,15 @@
 #define BT_SPEED_STEP 5
 #define BT_SPEED_DEFAULT 100
 
+/*
+ * Cursor speed while the Fn layer is held, in percent, on top of the normal speed. Kept apart
+ * from struct bt_values (its own flash entry) so values saved before it existed still load.
+ */
+#define BT_FN_MIN 5
+#define BT_FN_MAX 100
+#define BT_FN_STEP 5
+#define BT_FN_DEFAULT 30
+
 /* Scroll speed in 32nds of the sensor's counts; 4/32 matches the old fixed 1/8. */
 #define BT_SCROLL_DEN 32
 #define BT_SCROLL_MIN 1
@@ -40,6 +49,9 @@ struct bt_values bt_defaults(int default_cpi);
 /* Puts every field back into range and onto its step; a wrong version gives the defaults. */
 struct bt_values bt_sanitize(struct bt_values v, int default_cpi);
 
+/* Puts a stored Fn speed back into range and onto its step. */
+int bt_sanitize_fn(int fn);
+
 /* One step up (dir > 0) or down (dir < 0), clamped to [min, max]. */
 int bt_step(int value, int dir, int step, int min, int max);
 
@@ -51,6 +63,9 @@ int bt_scale(int value, int num, int den, int *rem);
  * length. Only characters that type the same on US and JIS layouts are used.
  */
 size_t bt_format(char *buf, size_t size, struct bt_values v);
+
+/* Same, followed by " fn 0.30". */
+size_t bt_format_with_fn(char *buf, size_t size, struct bt_values v, int fn);
 
 /* HID keyboard usage ID that types c, or 0 if c is not one of a-z 0-9 space . / */
 uint8_t bt_hid_usage(char c);

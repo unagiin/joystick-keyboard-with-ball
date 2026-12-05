@@ -158,6 +158,53 @@ static void test_usage(void) {
     EXPECT(bt_hid_usage('%'), 0);
 }
 
+/* Fn speed: 0.05-1.00 in steps of 0.05, 0.30 by default; only ever slows the cursor. */
+static void test_fn_speed(void) {
+    EXPECT(BT_FN_DEFAULT, 30);
+    EXPECT(bt_step(30, 1, BT_FN_STEP, BT_FN_MIN, BT_FN_MAX), 35);
+    EXPECT(bt_step(5, -1, BT_FN_STEP, BT_FN_MIN, BT_FN_MAX), 5);
+    EXPECT(bt_step(100, 1, BT_FN_STEP, BT_FN_MIN, BT_FN_MAX), 100);
+    EXPECT(bt_sanitize_fn(0), 5);
+    EXPECT(bt_sanitize_fn(33), 30);
+    EXPECT(bt_sanitize_fn(250), 100);
+
+    /* 0.30 of ten 1-count reports is three counts. */
+    int sum = 0, rem = 0;
+    for (int i = 0; i < 10; i++) {
+        sum += bt_scale(1, 30, 100, &rem);
+    }
+    EXPECT(sum, 3);
+    EXPECT(rem, 0);
+}
+
+static void test_format_with_fn(void) {
+    char buf[64];
+    size_t n = bt_format_with_fn(buf, sizeof(buf), bt_defaults(800), BT_FN_DEFAULT);
+    EXPECT(str_eq(buf, "cpi 800 speed 1.00 scroll 4/32 fn 0.30"), 1);
+    EXPECT(n, 38);
+
+    bt_format_with_fn(buf, sizeof(buf), bt_defaults(800), 100);
+    EXPECT(str_eq(buf, "cpi 800 speed 1.00 scroll 4/32 fn 1.00"), 1);
+
+    bt_format_with_fn(buf, sizeof(buf), bt_defaults(800), 5);
+    EXPECT(str_eq(buf, "cpi 800 speed 1.00 scroll 4/32 fn 0.05"), 1);
+
+    /* Short buffer: NUL terminated, no overrun. */
+    char tiny[8];
+    tiny[7] = 'X';
+    n = bt_format_with_fn(tiny, 7, bt_defaults(800), 30);
+    EXPECT(n, 6);
+    EXPECT(tiny[7], 'X');
+
+    /* The longest readout still fits the 48-byte buffer the driver types from. */
+    struct bt_values big = {.version = BT_VALUES_VERSION, .scroll = 32, .cpi = 3200, .speed = 200};
+    n = bt_format_with_fn(buf, sizeof(buf), big, 100);
+    EXPECT(n < 48, 1);
+    for (const char *p = buf; *p; p++) {
+        EXPECT(bt_hid_usage(*p) != 0, 1);
+    }
+}
+
 int run_tests(void) {
     failures = 0;
     test_step();
@@ -165,5 +212,7 @@ int run_tests(void) {
     test_sanitize();
     test_format();
     test_usage();
+    test_fn_speed();
+    test_format_with_fn();
     return failures;
 }

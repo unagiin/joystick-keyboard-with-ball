@@ -47,6 +47,8 @@ enum ball_tune_command {
     BT_CMD_SCROLL_DOWN = 5,
     BT_CMD_RESET = 6,
     BT_CMD_SHOW = 7,
+    BT_CMD_FN_UP = 8,
+    BT_CMD_FN_DOWN = 9,
 };
 
 static struct bt_values values = {
@@ -55,6 +57,9 @@ static struct bt_values values = {
     .cpi = DEFAULT_CPI,
     .speed = BT_SPEED_DEFAULT,
 };
+
+/* Cursor speed in percent while the Fn layer is held (see the Fn override in the keymap). */
+static int fn_speed = BT_FN_DEFAULT;
 
 /* ---- sensor CPI ------------------------------------------------------------------------------ */
 
@@ -96,6 +101,11 @@ static void save_fn(struct k_work *work) {
     if (err) {
         LOG_ERR("Saving trackball settings failed: %d", err);
     }
+    uint16_t fn = (uint16_t)fn_speed;
+    err = settings_save_one("ballt/f", &fn, sizeof(fn));
+    if (err) {
+        LOG_ERR("Saving the Fn speed failed: %d", err);
+    }
 }
 static K_WORK_DELAYABLE_DEFINE(save_work, save_fn);
 
@@ -111,6 +121,18 @@ static int ballt_set(const char *name, size_t len, settings_read_cb read_cb, voi
             return rc;
         }
         values = bt_sanitize(stored, DEFAULT_CPI);
+        return 0;
+    }
+    if (settings_name_steq(name, "f", &next) && !next) {
+        uint16_t stored;
+        if (len != sizeof(stored)) {
+            return -EINVAL;
+        }
+        int rc = read_cb(cb_arg, &stored, sizeof(stored));
+        if (rc < 0) {
+            return rc;
+        }
+        fn_speed = bt_sanitize_fn(stored);
         return 0;
     }
     return -ENOENT;
@@ -171,7 +193,7 @@ static void show_values(void) {
     if (show_pos < show_len) {
         return; /* still typing the last one */
     }
-    show_len = bt_format(show_text, sizeof(show_text), values);
+    show_len = bt_format_with_fn(show_text, sizeof(show_text), values, fn_speed);
     show_pos = 0;
     show_key_down = false;
     k_work_reschedule(&type_work, K_NO_WAIT);
@@ -197,8 +219,14 @@ static void run_command(int command) {
         values.scroll = (uint8_t)bt_step(values.scroll, command == BT_CMD_SCROLL_UP ? 1 : -1, 1,
                                          BT_SCROLL_MIN, BT_SCROLL_MAX);
         break;
+    case BT_CMD_FN_UP:
+    case BT_CMD_FN_DOWN:
+        fn_speed = bt_step(fn_speed, command == BT_CMD_FN_UP ? 1 : -1, BT_FN_STEP, BT_FN_MIN,
+                           BT_FN_MAX);
+        break;
     case BT_CMD_RESET:
         values = bt_defaults(DEFAULT_CPI);
+        fn_speed = BT_FN_DEFAULT;
         apply_cpi(K_NO_WAIT);
         break;
     case BT_CMD_SHOW:
@@ -208,7 +236,8 @@ static void run_command(int command) {
         LOG_ERR("Unknown ball tune command %d", command);
         return;
     }
-    LOG_INF("cpi %d speed %d%% scroll %d/32", values.cpi, values.speed, values.scroll);
+    LOG_INF("cpi %d speed %d%% scroll %d/32 fn %d%%", values.cpi, values.speed, values.scroll,
+            fn_speed);
     schedule_save();
 }
 
@@ -262,7 +291,7 @@ DT_INST_FOREACH_STATUS_OKAY(BALL_TUNE_BEHAVIOR_INST)
 
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
-/* channel 0: cursor (speed), channel 1: scroll. */
+/* channel 0: cursor (speed), channel 1: scroll, channel 2: cursor while Fn is held. */
 struct ip_ball_tune_config {
     int channel;
 };
@@ -292,6 +321,8 @@ static int ip_ball_tune_handle_event(const struct device *dev, struct input_even
 
     if (cfg->channel == 0) {
         event->value = bt_scale(event->value, values.speed, 100, &data->remainder[axis]);
+    } else if (cfg->channel == 2) {
+        event->value = bt_scale(event->value, fn_speed, 100, &data->remainder[axis]);
     } else {
         event->value =
             bt_scale(event->value, values.scroll, BT_SCROLL_DEN, &data->remainder[axis]);

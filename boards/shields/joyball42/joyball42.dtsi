@@ -57,6 +57,13 @@ RC(5,0) RC(5,1) RC(5,2) RC(5,3) RC(5,4)           RC(5,6) RC(5,7)
         channel = <1>;
     };
 
+    /* Slows the cursor while Fn is held: the Fn override in the keymap listener. */
+    ball_tune_fn: ball_tune_fn {
+        compatible = "joyball42,input-processor-ball-tune";
+        #input-processor-cells = <0>;
+        channel = <2>;
+    };
+
     /* Keys to place in Studio or the keymap. Values are saved and survive a power cycle.
      * Node names stay within 8 characters, as ZMK asks of behaviors on split keyboards. */
     behaviors {
@@ -107,6 +114,18 @@ RC(5,0) RC(5,1) RC(5,2) RC(5,3) RC(5,4)           RC(5,6) RC(5,7)
             #binding-cells = <0>;
             display-name = "Ball Show";
             command = <7>;
+        };
+        ball_fn_up: bfnup {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Fn Speed Up";
+            command = <8>;
+        };
+        ball_fn_dn: bfndn {
+            compatible = "joyball42,behavior-ball-tune";
+            #binding-cells = <0>;
+            display-name = "Ball Fn Speed Down";
+            command = <9>;
         };
     };
 };

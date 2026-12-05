@@ -34,6 +34,8 @@ struct bt_values bt_sanitize(struct bt_values v, int default_cpi) {
     return v;
 }
 
+int bt_sanitize_fn(int fn) { return snap(fn, BT_FN_STEP, BT_FN_MIN, BT_FN_MAX); }
+
 int bt_step(int value, int dir, int step, int min, int max) {
     if (dir > 0) {
         value += step;
@@ -84,22 +86,36 @@ static size_t put_uint(char *buf, size_t size, size_t pos, unsigned value, int m
     return pos;
 }
 
-size_t bt_format(char *buf, size_t size, struct bt_values v) {
+static size_t put_hundredths(char *buf, size_t size, size_t pos, unsigned value) {
+    pos = put_uint(buf, size, pos, value / 100, 1);
+    pos = put_str(buf, size, pos, ".");
+    return put_uint(buf, size, pos, value % 100, 2);
+}
+
+static size_t format(char *buf, size_t size, struct bt_values v, int fn, int with_fn) {
     size_t pos = 0;
     pos = put_str(buf, size, pos, "cpi ");
     pos = put_uint(buf, size, pos, v.cpi, 1);
     pos = put_str(buf, size, pos, " speed ");
-    pos = put_uint(buf, size, pos, v.speed / 100, 1);
-    pos = put_str(buf, size, pos, ".");
-    pos = put_uint(buf, size, pos, v.speed % 100, 2);
+    pos = put_hundredths(buf, size, pos, v.speed);
     pos = put_str(buf, size, pos, " scroll ");
     pos = put_uint(buf, size, pos, v.scroll, 1);
     pos = put_str(buf, size, pos, "/");
     pos = put_uint(buf, size, pos, BT_SCROLL_DEN, 1);
+    if (with_fn) {
+        pos = put_str(buf, size, pos, " fn ");
+        pos = put_hundredths(buf, size, pos, (unsigned)fn);
+    }
     if (size > 0) {
         buf[pos < size ? pos : size - 1] = '\0';
     }
     return pos < size ? pos : size - 1;
+}
+
+size_t bt_format(char *buf, size_t size, struct bt_values v) { return format(buf, size, v, 0, 0); }
+
+size_t bt_format_with_fn(char *buf, size_t size, struct bt_values v, int fn) {
+    return format(buf, size, v, fn, 1);
 }
 
 uint8_t bt_hid_usage(char c) {
