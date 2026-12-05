@@ -19,3 +19,17 @@ if(CONFIG_JOYBALL42_BALL_TUNE)
   )
   zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)
 endif()
+
+if(CONFIG_JOYBALL42_ONE_HOST)
+  zephyr_library_named(joyball42_one_host)
+  zephyr_library_sources(
+    drivers/one_host/one_host.c
+    drivers/one_host/one_host_logic.c
+  )
+  zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)
+  # ZMK has no getter for the output setting: catch the &out behavior's calls instead.
+  zephyr_ld_options(
+    -Wl,--wrap=zmk_endpoints_select_transport
+    -Wl,--wrap=zmk_endpoints_toggle_transport
+  )
+endif()

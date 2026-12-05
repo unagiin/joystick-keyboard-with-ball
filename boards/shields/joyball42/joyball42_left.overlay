@@ -38,13 +38,13 @@
         zmk,kscan = &kscan_composite;
     };
 
-    /* Mounted turned 180 degrees so the ribbon exits away from the thumb keys. */
+    /* JP19 wired to the J3 S row (2026-12-05): with invert-x as well, left and right came out
+     * swapped (user test), so only Y is inverted. */
     kscan_stick: kscan_stick {
         compatible = "zmk,kscan-joystick";
         io-channels = <&adc 5>, <&adc 7>;
         io-channel-names = "x", "y";
         enable-gpios = <&pro_micro 19 GPIO_ACTIVE_HIGH>;
-        invert-x;
         invert-y;
     };
 

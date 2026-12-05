@@ -22,3 +22,9 @@ config JOYBALL42_BALL_TUNE
     bool "Trackball CPI, speed and scroll speed keys"
     default y
     depends on DT_HAS_JOYBALL42_BEHAVIOR_BALL_TUNE_ENABLED || DT_HAS_JOYBALL42_INPUT_PROCESSOR_BALL_TUNE_ENABLED
+
+config JOYBALL42_ONE_HOST
+    bool "Keep only the host that receives keystrokes connected"
+    default y
+    depends on ZMK_BLE && ZMK_USB && BT_DEVICE_NAME_DYNAMIC
+    depends on !ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL
